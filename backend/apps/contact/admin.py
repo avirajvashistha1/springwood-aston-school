@@ -1,3 +1,11 @@
 from django.contrib import admin
+from .models import ContactEnquiry
 
-# Register your models here.
+@admin.register(ContactEnquiry)
+class ContactEnquiryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email', 'subject', 'submitted_at', 'is_read')
+    list_filter = ('is_read', 'submitted_at')
+    search_fields = ('name', 'email', 'subject', 'message')
+    list_editable = ('is_read',)
+    readonly_fields = ('submitted_at',)
+    date_hierarchy = 'submitted_at'
