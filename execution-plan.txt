@@ -1,0 +1,479 @@
+================================================================================
+SPRINGWOOD PRIMARY ACADEMY — ANDROID APP EXECUTION PLAN
+================================================================================
+School   : Springwood Primary Academy, Aughton Lane, Aston, Sheffield, S26 2AL
+Website  : https://www.springwoodacademy.org/
+App Type : Cross-platform (Android primary, iOS ready) — React Native (Expo)
+Backend  : Django REST Framework + PostgreSQL
+Auth     : Role-based JWT (Student | Parent | Teacher | Admin)
+Push     : Firebase Cloud Messaging (FCM)
+Tagline  : "Striving for Excellence, Empowering Achievement"
+PRIDE    : Positive, Respectful, Independent, Determined, Empathetic
+Updated  : 2026-05-06
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+REPOSITORY STRUCTURE
+────────────────────────────────────────────────────────────────────────────────
+springwood-aston-school/
+├── execution-plan.txt          ← this file
+├── mobile/                     ← React Native Expo application
+│   ├── src/
+│   │   ├── screens/            ← one folder per app section
+│   │   ├── components/         ← shared UI components
+│   │   ├── navigation/         ← React Navigation config
+│   │   ├── services/           ← Axios API calls
+│   │   ├── store/              ← Zustand global state
+│   │   ├── constants/          ← colours, sizes, strings
+│   │   └── theme/              ← brand theme object
+│   ├── assets/                 ← images, fonts, school logo
+│   └── package.json
+└── backend/                    ← Django REST Framework API
+    ├── apps/
+    │   ├── accounts/           ← CustomUser, roles, JWT auth
+    │   ├── news/               ← NewsArticle model + endpoints
+    │   ├── events/             ← Event model + calendar
+    │   ├── classes/            ← ClassPage per year group
+    │   ├── timetable/          ← Period / schedule
+    │   ├── homework/           ← Homework model
+    │   ├── results/            ← ExamResult / Report Cards
+    │   ├── attendance/         ← Attendance records
+    │   ├── staff/              ← StaffMember directory
+    │   ├── gallery/            ← Album + MediaItem
+    │   ├── payments/           ← FeeRecord + Stripe
+    │   ├── notifications/      ← FCM device tokens + send
+    │   └── contact/            ← ContactEnquiry
+    ├── springwood/             ← Django project settings
+    ├── requirements.txt
+    └── manage.py
+
+────────────────────────────────────────────────────────────────────────────────
+USER ROLES
+────────────────────────────────────────────────────────────────────────────────
+1. Student        — view timetable, homework, results, gallery, news, PupilZone
+2. Parent/Guardian— attendance, results, fees, letters, school meals, news, events
+3. Teacher/Staff  — post homework, mark attendance, view class roster, news, events
+4. School Admin   — all of the above + manage users, send push notifications,
+                    publish news/events, upload gallery, manage fee records
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 1 — PROJECT FOUNDATION & ARCHITECTURE  [Status: IN PROGRESS]
+────────────────────────────────────────────────────────────────────────────────
+ [x] 1.1  Create this execution-plan.txt
+ [ ] 1.2  Initialise React Native app: npx create-expo-app mobile --template bare-minimum
+ [ ] 1.3  Initialise Django backend: django-admin startproject springwood .
+ [ ] 1.4  Set up Git branches: main / staging / dev
+ [ ] 1.5  Install mobile core deps (see Phase 4 for full list)
+ [ ] 1.6  Configure ESLint + Prettier for mobile
+ [ ] 1.7  Create Firebase project at console.firebase.google.com
+           → Enable Authentication (Email/Password)
+           → Enable Cloud Messaging (FCM)
+           → Download google-services.json → mobile/android/app/
+ [ ] 1.8  Add firebase.json and .env.example files
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 2 — AUTHENTICATION & USER MANAGEMENT
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 2.1  Django: CustomUser model (role, phone, linked_student FK nullable)
+ [ ] 2.2  Django: JWT endpoints using djangorestframework-simplejwt
+           POST /api/auth/login/         → {access, refresh}
+           POST /api/auth/refresh/       → {access}
+           POST /api/auth/logout/        → blacklist refresh token
+           POST /api/auth/password-reset/
+           GET  /api/auth/me/            → current user profile
+ [ ] 2.3  Django: Role-based permission classes (IsStudent, IsParent, IsTeacher, IsAdmin)
+
+Mobile:
+ [ ] 2.4  LoginScreen       — email + password, show/hide password toggle
+ [ ] 2.5  ForgotPasswordScreen — email input → trigger reset email
+ [ ] 2.6  ProfileScreen     — view/edit own name, email, phone, avatar
+ [ ] 2.7  Secure token store — react-native-keychain (never AsyncStorage for tokens)
+ [ ] 2.8  Axios interceptor  — auto-attach access token; auto-refresh on 401
+ [ ] 2.9  Role-aware Bottom Tab Navigator (different tabs per role — see Phase 5)
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 3 — HOME & STATIC CONTENT SCREENS
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 3.1  Django: CMS-style Page model (title, slug, body HTML, parent, order)
+ [ ] 3.2  GET /api/pages/{slug}/    → returns page content (HTML body)
+ [ ] 3.3  Seed all static pages from website sitemap (see sitemap section below)
+
+Mobile:
+ [ ] 3.4  HomeScreen         — hero banner, Latest News (3 cards), Upcoming Events (3),
+                               Quick Links row (Parent Zone, Calendar, Curriculum, Gallery)
+ [ ] 3.5  OurAcademyScreen   — tabbed: Principal's Welcome, Who's Who, ACET, Results,
+                               Safeguarding, SEND, Policies, Vacancies
+ [ ] 3.6  CurriculumScreen   — subject grid (16 subjects); each tile opens SubjectDetailScreen
+ [ ] 3.7  PersonalDevelopmentScreen — Cultural Capital, British Values
+ [ ] 3.8  PupilZoneScreen    — Home Learning, Anti-Bullying, Wellbeing, Committees,
+                               After School Club
+ [ ] 3.9  AdmissionsScreen   — school entry info, age groups, contact CTA
+ [ ] 3.10 StaticPageScreen   — generic reusable screen rendering HTML via
+                               react-native-render-html (used for all CMS pages)
+ [ ] 3.11 ContactScreen      — address, phone (tap-to-call), email (tap-to-email),
+                               embedded map, Enquiry Form
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 4 — NEWS, EVENTS & CALENDAR
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 4.1  NewsArticle model: title, body, published_date, image, category
+ [ ] 4.2  Event model: title, description, start_datetime, end_datetime, is_all_day
+ [ ] 4.3  GET /api/news/              → paginated list (newest first)
+ [ ] 4.4  GET /api/news/{id}/         → article detail
+ [ ] 4.5  GET /api/news/archive/      → year/month archive
+ [ ] 4.6  GET /api/events/            → all events (upcoming first)
+ [ ] 4.7  GET /api/events/calendar/?month=YYYY-MM → events for given month
+
+Mobile:
+ [ ] 4.8  NewsFeedScreen     — paginated cards, pull-to-refresh, archive link
+ [ ] 4.9  NewsDetailScreen   — full article with image and date
+ [ ] 4.10 EventsCalendarScreen — month grid (react-native-calendars) with event dots
+ [ ] 4.11 EventDetailScreen  — title, date/time, description
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 5 — NAVIGATION ARCHITECTURE
+────────────────────────────────────────────────────────────────────────────────
+ [ ] 5.1  RootNavigator       — Auth stack vs. App stack (JWT-gated)
+ [ ] 5.2  Student Tab Bar     — Home | Timetable | Homework | PupilZone | Profile
+ [ ] 5.3  Parent Tab Bar      — Home | Parent Zone | Calendar | Gallery | Profile
+ [ ] 5.4  Teacher Tab Bar     — Home | My Class | Homework | Attendance | Profile
+ [ ] 5.5  Admin Tab Bar       — Home | Manage | Notifications | Gallery | Profile
+ [ ] 5.6  DrawerNavigator     — accessible from all roles: News, Calendar, Curriculum,
+                               Staff Directory, Contact, Admissions, Policies
+ [ ] 5.7  Deep linking config — e.g. springwood://news/4 opens NewsDetailScreen
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 6 — PARENT ZONE FEATURES
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 6.1  AttendanceRecord model: student, date, status (present/absent/late), note
+ [ ] 6.2  GET /api/attendance/{student_id}/?from=&to=    → attendance records
+ [ ] 6.3  TermDate model: term_name, start_date, end_date, academic_year
+ [ ] 6.4  GET /api/term-dates/          → list all term dates
+ [ ] 6.5  MealMenu model: week_of, day, menu_items (JSON), allergens
+ [ ] 6.6  GET /api/meals/?week=YYYY-Www → weekly menu
+ [ ] 6.7  Document model: title, category (letter/policy/form), file_url, published_date
+ [ ] 6.8  GET /api/documents/?category= → filtered documents list
+
+Mobile:
+ [ ] 6.9  ParentZoneHubScreen  — card grid linking to all sub-sections
+ [ ] 6.10 AttendanceScreen     — child attendance history with colour-coded calendar
+ [ ] 6.11 TermDatesScreen      — term dates list with holiday highlights
+ [ ] 6.12 SchoolMealsScreen    — weekly menu with allergen badges
+ [ ] 6.13 LettersScreen        — paginated letters list, PDF tap-to-open
+ [ ] 6.14 FormsScreen          — downloadable forms (react-native-pdf viewer)
+ [ ] 6.15 SupportLinksScreen   — E-Safety, Internet Safety, Parent View, Cost of Living
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 7 — ACADEMIC FEATURES
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 7.1  Homework model: title, description, subject, due_date, class_group,
+          posted_by (Teacher FK), attachment_url
+ [ ] 7.2  HomeworkSubmission model: homework FK, student FK, submitted_at, note
+ [ ] 7.3  ExamResult model: student, subject, term, score, grade, comments
+ [ ] 7.4  GET  /api/homework/?class=&student=   → homework list
+ [ ] 7.5  POST /api/homework/                   → teacher creates homework
+ [ ] 7.6  POST /api/homework/{id}/submit/       → student submits
+ [ ] 7.7  GET  /api/results/{student_id}/       → results list for student
+
+Mobile:
+ [ ] 7.8  HomeworkListScreen   — grouped by subject; badge shows due-soon items
+ [ ] 7.9  HomeworkDetailScreen — assignment info + Submit button (student) or
+                                 submission list (teacher)
+ [ ] 7.10 PostHomeworkScreen   — teacher form: subject, description, due date, class
+ [ ] 7.11 ExamResultsScreen    — grade table grouped by term
+ [ ] 7.12 ClassRosterScreen    — teacher view: class list with attendance/hw status
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 8 — CLASS PAGES & TIMETABLE
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 8.1  ClassGroup model: name (FS0/FS1/FS2/Y1–Y6), teacher FK, description
+ [ ] 8.2  TimetablePeriod model: class_group, day_of_week, start_time, end_time,
+          subject, teacher, room
+ [ ] 8.3  GET /api/classes/                      → all year groups
+ [ ] 8.4  GET /api/classes/{id}/                 → class detail + teacher
+ [ ] 8.5  GET /api/timetable/?class={id}         → periods for a class
+
+Mobile:
+ [ ] 8.6  ClassPagesScreen    — 3×3 grid of year group tiles (FS0–Y6)
+ [ ] 8.7  ClassDetailScreen   — teacher photo, about text, class news
+ [ ] 8.8  TimetableScreen     — weekly grid; day tabs across the top
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 9 — STAFF DIRECTORY & CONTACT
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 9.1  StaffMember model: full_name, role, department, email, photo_url, bio
+ [ ] 9.2  GET /api/staff/         → list; supports ?search= ?department= filters
+ [ ] 9.3  GET /api/staff/{id}/    → staff detail
+ [ ] 9.4  POST /api/contact/      → save ContactEnquiry (name, email, subject, message)
+
+Mobile:
+ [ ] 9.5  StaffDirectoryScreen  — searchable list with role filter chips
+ [ ] 9.6  StaffDetailScreen     — photo, name, role, email (tap-to-email)
+ [ ] 9.7  ContactScreen         — address, phone, email links + enquiry form
+ [ ] 9.8  EnquiryFormScreen     — name, email, subject, message + Submit
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 10 — PHOTO & VIDEO GALLERY
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 10.1 Album model: title, cover_image, created_at, class_group (nullable)
+ [ ] 10.2 MediaItem model: album FK, media_type (image/video), url, caption
+ [ ] 10.3 GET /api/gallery/            → albums list
+ [ ] 10.4 GET /api/gallery/{album_id}/ → album detail + media items
+
+Mobile:
+ [ ] 10.5 GalleryScreen       — album grid with cover thumbnails
+ [ ] 10.6 AlbumDetailScreen   — photo grid; tap → full-screen viewer
+                                 (react-native-image-viewing)
+ [ ] 10.7 VideoPlayerScreen   — react-native-video inline player
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 11 — FEE PAYMENT PORTAL
+────────────────────────────────────────────────────────────────────────────────
+ NOTE: Confirm with school — Stripe integration vs. linking out to ParentPay.
+       Stripe approach is described below. Replace with link-out if preferred.
+
+Backend:
+ [ ] 11.1 FeeRecord model: student FK, description, amount, due_date, status, stripe_id
+ [ ] 11.2 GET  /api/fees/{student_id}/        → list fees for student
+ [ ] 11.3 POST /api/fees/{id}/create-intent/  → Stripe PaymentIntent → returns client_secret
+ [ ] 11.4 POST /api/fees/webhook/             → Stripe webhook → mark fee as paid
+ [ ] 11.5 All payment endpoints: HTTPS only + JWT required
+
+Mobile:
+ [ ] 11.6 FeesOverviewScreen   — outstanding vs. paid, per child
+ [ ] 11.7 FeeDetailScreen      — amount, description, due date
+ [ ] 11.8 CheckoutScreen       — Stripe React Native SDK payment sheet
+ [ ] 11.9 PaymentConfirmScreen — receipt with reference number
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 12 — PUSH NOTIFICATIONS
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 12.1 FCMToken model: user FK, token, device_type, updated_at
+ [ ] 12.2 Notification model: title, body, target_role (or "all"), sent_at, sent_by
+ [ ] 12.3 POST /api/notifications/register-token/  → save/update FCM token
+ [ ] 12.4 POST /api/notifications/send/            → admin only; fire FCM via firebase-admin
+ [ ] 12.5 GET  /api/notifications/history/         → notifications sent to current user
+
+Mobile:
+ [ ] 12.6 Register FCM token on login; refresh when token rotates
+ [ ] 12.7 NotificationCentreScreen  — chronological list of received notifications
+ [ ] 12.8 NotificationPrefsScreen   — toggle categories: News / Events / Homework / Fees
+ [ ] 12.9 Admin: SendNotificationScreen — title, body, target (all / role / class)
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 13 — ADMIN & TEACHER IN-APP TOOLS
+────────────────────────────────────────────────────────────────────────────────
+ [ ] 13.1 AdminDashboardScreen    — stats: active users, recent news, pending fees
+ [ ] 13.2 ManageNewsScreen        — list + create/edit/delete news articles
+ [ ] 13.3 ManageEventsScreen      — list + create/edit/delete events
+ [ ] 13.4 MarkAttendanceScreen    — teacher: class list → mark each pupil present/absent/late
+ [ ] 13.5 ManageUsersScreen       — admin: create accounts, assign roles, link parent→student
+ [ ] 13.6 UploadGalleryScreen     — admin: pick images, assign to album, publish
+ [ ] 13.7 Django admin panel remains primary back-office; app is mobile convenience layer
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 14 — UI POLISH & BRANDING
+────────────────────────────────────────────────────────────────────────────────
+Brand colours (extracted from website — UPDATE with exact hex values):
+  Primary   : Deep navy/dark blue   → #1a3a5c  (verify against website)
+  Accent    : Gold / amber          → #f5a623  (verify against website)
+  Background: White                 → #ffffff
+  Surface   : Light grey            → #f5f5f5
+  Text      : Dark                  → #1a1a1a
+  Error     : Red                   → #d32f2f
+
+ [ ] 14.1 Extract exact brand colours from website CSS / screenshots
+ [ ] 14.2 Apply brand theme globally across all screens
+ [ ] 14.3 Use school logo in splash screen, login screen, and drawer header
+ [ ] 14.4 High-contrast / accessibility mode (mirrors website "High Visibility" option)
+ [ ] 14.5 Font scaling support (Dynamic Type equivalent on Android)
+ [ ] 14.6 TalkBack / screen-reader audit on physical Android device
+ [ ] 14.7 Splash screen + app icon using school branding
+
+────────────────────────────────────────────────────────────────────────────────
+PHASE 15 — TESTING & DEPLOYMENT
+────────────────────────────────────────────────────────────────────────────────
+Backend:
+ [ ] 15.1 pytest-django: test all endpoints, auth, permission rules
+ [ ] 15.2 Test Stripe webhook handling with Stripe CLI
+
+Mobile:
+ [ ] 15.3 Jest + React Native Testing Library: key screens and hooks
+ [ ] 15.4 End-to-end test on physical Android device (FCM, Stripe test mode)
+
+Deployment:
+ [ ] 15.5 Docker-compose for backend (Django + PostgreSQL + Redis)
+ [ ] 15.6 Build Android .aab: eas build --platform android
+ [ ] 15.7 Submit to Google Play Internal Testing track
+ [ ] 15.8 Collect beta feedback, fix bugs
+ [ ] 15.9 Write Play Store listing (title, screenshots, description, privacy policy)
+ [ ] 15.10 GDPR / children's data review (school handles <13 data — parental consent flows)
+ [ ] 15.11 Production release to Google Play Store
+ [ ] 15.12 (Optional) iOS App Store release — same codebase, EAS config change
+
+────────────────────────────────────────────────────────────────────────────────
+MOBILE DEPENDENCIES  (package.json)
+────────────────────────────────────────────────────────────────────────────────
+Core Navigation:
+  @react-navigation/native
+  @react-navigation/bottom-tabs
+  @react-navigation/stack
+  @react-navigation/drawer
+  react-native-screens
+  react-native-safe-area-context
+
+State & API:
+  zustand                          ← lightweight global state
+  axios                            ← HTTP client
+  @tanstack/react-query            ← server-state caching + loading states
+
+UI & Styling:
+  react-native-paper               ← Material Design component library
+  react-native-vector-icons        ← icons (MaterialCommunityIcons)
+  react-native-render-html         ← render CMS HTML content
+
+Auth & Security:
+  react-native-keychain            ← secure token storage
+  @react-native-firebase/app       ← Firebase core
+  @react-native-firebase/messaging ← FCM push notifications
+
+Rich Content:
+  react-native-calendars           ← events/attendance calendar views
+  react-native-image-viewing       ← full-screen photo gallery
+  react-native-video               ← video playback
+  react-native-pdf                 ← PDF viewer for letters/forms
+
+Payments:
+  @stripe/stripe-react-native      ← Stripe payment sheet
+
+Utilities:
+  date-fns                         ← date formatting
+  react-native-toast-message       ← in-app toast feedback
+  @react-native-async-storage/async-storage  ← non-sensitive storage only
+
+Dev Tools:
+  eslint + prettier
+  jest + @testing-library/react-native
+  typescript
+
+────────────────────────────────────────────────────────────────────────────────
+BACKEND DEPENDENCIES  (requirements.txt)
+────────────────────────────────────────────────────────────────────────────────
+  django>=4.2
+  djangorestframework
+  djangorestframework-simplejwt
+  django-cors-headers
+  django-filter
+  Pillow                           ← image uploads
+  psycopg2-binary                  ← PostgreSQL
+  firebase-admin                   ← send FCM notifications server-side
+  stripe                           ← payment intents + webhook verification
+  python-decouple                  ← .env config management
+  gunicorn                         ← production WSGI server
+  whitenoise                       ← static file serving
+  pytest-django                    ← testing
+  factory-boy                      ← test data factories
+  django-storages[s3]              ← media file storage (AWS S3 or compatible)
+  boto3
+
+────────────────────────────────────────────────────────────────────────────────
+API INTEGRATION NOTES  (update when school provides API docs)
+────────────────────────────────────────────────────────────────────────────────
+The school's existing website is served by Juniper Websites (junipereducation.org).
+Juniper may expose a read-only API or RSS feeds for:
+  - News articles    → check /feed/ or /api/ on the website
+  - Events/Calendar  → check iCal export from calendar page
+  - Term dates       → likely static; import once and maintain in Django
+
+Action items (pending school response):
+ [ ] Ask school/Juniper for any existing API keys or data export options
+ [ ] Check if Juniper CMS has webhook support for content updates
+ [ ] If no API: scrape news/events initially, then migrate to Django-managed content
+ [ ] Clarify which attendance/fees system the school currently uses (SIMS, Arbor, etc.)
+ [ ] Confirm fee payment preference: Stripe vs. ParentPay link-out vs. in-app
+
+────────────────────────────────────────────────────────────────────────────────
+WEBSITE SITEMAP (reference for content parity)
+────────────────────────────────────────────────────────────────────────────────
+Home
+Our Academy
+  ├── Principal's Welcome
+  ├── Local Governing Body
+  ├── ACET
+  ├── Who's Who
+  ├── Academy Results
+  ├── Wraparound Provision
+  ├── Pupil Premium
+  ├── Sports Premium
+  ├── SEND
+  ├── Safeguarding
+  ├── Contact Us
+  ├── Vacancies
+  ├── Events
+  ├── Expectations
+  ├── ACET Statutory Information
+  │   ├── Financial Statements
+  │   ├── Articles of Association
+  │   ├── Gender Pay Gap Report
+  │   ├── Memorandum & Funding Agreement
+  │   └── Scheme of Delegation
+  ├── Initial Teacher Training
+  └── Policies
+      ├── Springwood Junior Academy Policies
+      └── Trust Policies
+Curriculum
+  ├── Phonics | Reading | Assessment | Maths | Science | Writing
+  ├── Geography | History | Computing | Art | PE | RE
+  └── Design & Technology | Music | Spanish | RSHE
+Personal Development
+  ├── Cultural Capital
+  └── British Values
+PupilZone
+  ├── Home Learning | Anti-Bullying | Wellbeing | Diversity
+  ├── Water Safety | Pupil Committees | Road Safety | After School Club
+Parent Zone
+  ├── Foundations @ Springwood | Admissions | Uniform | School Meals
+  ├── Attendance | Term Dates | Parent View | E-Safety
+  ├── School Day Timetable | Forms | Useful Links | Remote Learning
+  ├── Before and After School Provision | Internet Safety
+  ├── Academy News | Letters | Ofsted | Support with Cost of Living
+Class Pages
+  └── FS0 | FS1 | FS2 | Y1 | Y2 | Y3 | Y4 | Y5 | Y6
+
+────────────────────────────────────────────────────────────────────────────────
+SECURITY CHECKLIST (OWASP Top 10)
+────────────────────────────────────────────────────────────────────────────────
+ [ ] JWT tokens stored in react-native-keychain (not AsyncStorage)
+ [ ] All API endpoints require authentication except: login, password-reset, public news
+ [ ] Role-based permission classes on every Django view
+ [ ] HTTPS enforced in production (reject HTTP)
+ [ ] Django CORS: whitelist only the app's bundle ID + staging domains
+ [ ] Stripe webhook signature verification (stripe.webhook.construct_event)
+ [ ] File uploads: validate MIME type + size; store in S3, not local disk
+ [ ] No sensitive data (tokens, keys) committed to Git — use .env / EAS Secrets
+ [ ] django-ratelimit on login endpoint (brute-force protection)
+ [ ] DEBUG=False + SECRET_KEY from env in production
+ [ ] GDPR: data minimisation, consent for under-13 data, right-to-erasure endpoint
+ [ ] Dependency audit: npm audit + pip-audit before each release
+
+────────────────────────────────────────────────────────────────────────────────
+PERFORMANCE TARGETS
+────────────────────────────────────────────────────────────────────────────────
+  App cold launch     < 2 seconds on mid-range Android device
+  API response time   < 500 ms (p95) for list endpoints
+  Image loading       WebP format + CDN (S3 CloudFront or similar)
+  Bundle size         < 30 MB initial download
+  News/Events lists   Paginated: 20 items per page
+
+================================================================================
+END OF EXECUTION PLAN
+================================================================================
